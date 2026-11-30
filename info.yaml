@@ -14,7 +14,7 @@ project:
     - "project.v"
 
 pinout:
-  ui[0]: "DIN: image bit (2 bits/pixel, MSB first, pixel 0 first)"
+  ui[0]: "DIN: image bit (1 bit/pixel, pixel 0 first)"
   ui[1]: "STROBE: rising edge shifts DIN into the image register"
   ui[2]: "GO: rising edge starts inference"
   ui[3]: ""
