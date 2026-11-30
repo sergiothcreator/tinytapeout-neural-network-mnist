@@ -1,42 +1,62 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
-
-# Tiny Tapeout Verilog Project Template
-
-- [Read the documentation for project](docs/info.md)
-
-## What is Tiny Tapeout?
-
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
-
-To learn more and get started, visit https://tinytapeout.com.
-
-## Set up your Verilog project
-
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
-
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
-
-## Enable GitHub actions to build the results page
-
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
+ 
+# MNIST digit classifier on a Tiny Tapeout chip
+ 
+A tiny neural network that recognises handwritten digits, designed to be manufactured on a real chip
+through [Tiny Tapeout](https://tinytapeout.com) (SKY130, one 1x1 tile).
+ 
+You send it an 8x8 black-and-white picture of a digit and it shows the digit it recognises on a 7-segment display.
+ 
+## The idea
+ 
+The network was trained with my own neural network written from scratch in C
+([Neural-Network-from-Scratch-in-C-for-MNIST](https://github.com/sergiothcreator/Neural-Network-from-Scratch-in-C-for-MNIST)),
+then made small enough to fit in about 900 logic cells. The training and export code for this chip is in
+[Neural-Network-from-Scratch-in-C-for-TinyTapeout](https://github.com/sergiothcreator/Neural-Network-from-Scratch-in-C-for-TinyTapeout):
+ 
+- the MNIST images are shrunk from 28x28 to 8x8 pixels and turned black and white;
+- the network is a single layer, 64 inputs to 10 outputs;
+- after training, the 640 weights are rounded to whole numbers from -2 to 2 and built directly into the logic.
+| Network | Accuracy on the MNIST test set |
+|---|---|
+| My original network (784-128-64-10, 28x28, PC) | 92.5 % |
+| Small version (64-10, 8x8, PC) | 86.0 % |
+| Small version with rounded weights (this chip) | 82.8 % |
+ 
+The chip reads the picture one pixel at a time and computes a score for each digit using only additions,
+so no multipliers are needed. A full answer takes 640 clock cycles. It uses about 54 % of the tile.
+ 
+## Repository
+ 
+| Path | Contents |
+|---|---|
+| `src/project.v` | The chip design (Verilog), with the trained weights |
+| `test/` | Automatic tests (cocotb): send MNIST images and check the predicted digit |
+| `demo/` | Draw-a-digit program for the PC and the FPGA test setup (Nexys A7) |
+| `docs/info.md` | Datasheet page: how it works and how to test it |
+| `info.yaml` | Tiny Tapeout project information and pinout |
+ 
+## Pins
+ 
+| Pin | Function |
+|---|---|
+| `ui[0]` | Pixel value (1 = ink) |
+| `ui[1]` | Strobe: a rising edge stores the pixel |
+| `ui[2]` | Go: a rising edge starts the recognition |
+| `uo[6:0]` | 7-segment display (segments a to g) |
+| `uo[7]` | Done (decimal point) |
+| `uio[3:0]` | Predicted digit in binary |
+| `uio[4]` / `uio[5]` | Busy / done |
+ 
+## Testing it
+ 
+- **Simulation:** `cd test && make` (needs cocotb and Icarus Verilog).
+- **FPGA:** the design was tested on a Digilent Nexys A7 before tape-out: draw a digit on the PC with
+  `demo/draw_and_send.py` and the board answers with the predicted digit. See `demo/README.md`.
+- **Real chip:** on the Tiny Tapeout demo board the RP2040 sends the picture and the result appears on the
+  on-board 7-segment display.
+## About Tiny Tapeout
+ 
+Tiny Tapeout is an educational project that makes it easier and cheaper than ever to get digital and analog
+designs manufactured on a real chip. To learn more, visit https://tinytapeout.com.
+ 
