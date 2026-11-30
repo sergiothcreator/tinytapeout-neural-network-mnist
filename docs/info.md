@@ -1,26 +1,41 @@
 ## How it works
-
-A single-layer neural network (64 inputs -> 10 outputs, no hidden layer) classifies 8x8 black-and-white images of handwritten digits.
-
-The network was trained with my from-scratch MLP written in C (sigmoid activation, MSE loss, SGD, topology 64-10) on MNIST images downsampled from 28x28 to 8x8 and binarised. After training, the 640 weights were quantised to integers in [-2, 2] (3 bits) and the 10 biases to small integers; they are hard-wired in the logic (no weight memory).
-
-Accuracy on the 10,000 MNIST test images (8x8, black/white), measured with the same integer model the chip implements:
-
-| Model | Accuracy |
+ 
+This project is a tiny neural network that recognises handwritten digits (0 to 9).
+ 
+You give it a small black-and-white picture of a digit, 8x8 pixels, and it tells you which digit it thinks it is.
+The answer appears on the 7-segment display.
+ 
+The network was trained with my own neural network software, written from scratch in C
+(github.com/sergiothcreator/Neural-Network-from-Scratch-in-C-for-MNIST).
+The code that trains this small version and exports it to the chip is in
+github.com/sergiothcreator/Neural-Network-from-Scratch-in-C-for-TinyTapeout.
+I trained it on the MNIST dataset of handwritten digits, shrunk from 28x28 to 8x8 pixels so that it fits on a single tile.
+To fit in the chip, the trained weights were then rounded to small whole numbers (-2 to 2) and built directly into the logic.
+ 
+How well it works, on the 10,000 MNIST test images:
+ 
+| Network | Accuracy |
 |---|---|
-| Original network (784-128-64-10, 28x28, float) | 92.5 % |
-| 64-10, 8x8 binary pixels, float weights | 86.0 % |
-| 64-10, 8x8 binary pixels, weights in [-2, 2] (on chip) | 82.8 % |
-
-The 64-bit image is shifted in serially. Inference is serial: one pixel per clock, 64 clocks per class, 640 clocks in total, with a single accumulator and a running arg-max. There are no multipliers: the pixel is 0/1, so each step either adds the weight (-2..2) to the accumulator or does nothing. The sigmoid is not needed in hardware: it is monotonic, so the arg-max of the pre-activation equals the arg-max of the output.
-
+| My original network (28x28 images, run on a PC) | 92.5 % |
+| Small version (8x8 images, run on a PC) | 86.0 % |
+| Small version with rounded weights (this chip) | 82.8 % |
+ 
+Inside the chip, the network looks at one pixel at a time. For each of the 10 digits it adds up a score
+from the pixels that are on, and the digit with the highest score wins. The whole answer takes 640 clock cycles.
+ 
 ## How to test
-
-1. Reset (rst_n low, then high).
-2. For each of the 64 pixels (pixel 0 first, row-major 8x8, 1 = ink): set ui[0] to the pixel, then pulse ui[1] high and low.
-3. Pulse ui[2] high and low to start. Wait ~700 clock cycles.
-4. uio[5] / uo[7] goes high when done; the predicted digit is on uio[3:0] and on the 7-segment display.
-
+ 
+1. Reset the project (rst_n low, then high).
+2. Send the picture one pixel at a time, 64 pixels in total, starting at the top-left and going row by row
+   (1 = ink, 0 = background). For each pixel: set ui[0] to the pixel value, then pulse ui[1] high and low.
+3. Pulse ui[2] high and low to start.
+4. After about 700 clock cycles the decimal point lights up (uo[7], also uio[5]).
+   The predicted digit is shown on the 7-segment display and on uio[3:0] in binary.
 ## External hardware
-
-None required. The demo board's 7-segment display shows the result; the image is sent from the RP2040 (MicroPython).
+ 
+None required. The demo board's 7-segment display shows the result, and the picture can be sent from the RP2040.
+ 
+The test code is in the `demo` folder of this project's GitHub repository:
+a Python program where you draw a digit on the PC and send it to the board, and an FPGA version of the
+test setup that I used to try the design before it was manufactured.
+ 
