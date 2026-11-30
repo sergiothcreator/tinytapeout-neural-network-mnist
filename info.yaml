@@ -1,9 +1,8 @@
-# Tiny Tapeout project information  (compare with the template's info.yaml: keep its yaml_version)
 yaml_version: 6
 
 project:
   title:        "MNIST 8x8 digit classifier"
-  author:       "Sergio Bernardo Roças Gândara"
+  author:       "Sergio Gândara"
   discord:      ""
   description:  "One-layer 64->10 neural network (trained with a from-scratch C MLP, quantised) classifying 8x8 MNIST digits"
   language:     "Verilog"
