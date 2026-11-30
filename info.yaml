@@ -3,7 +3,7 @@ yaml_version: 6
 
 project:
   title:        "MNIST 8x8 digit classifier"
-  author:       "Sergio"
+  author:       "Sergio Bernardo Roças Gândara"
   discord:      ""
   description:  "One-layer 64->10 neural network (trained with a from-scratch C MLP, quantised) classifying 8x8 MNIST digits"
   language:     "Verilog"
