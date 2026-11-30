@@ -31,6 +31,7 @@ from the pixels that are on, and the digit with the highest score wins. The whol
 3. Pulse ui[2] high and low to start.
 4. After about 700 clock cycles the decimal point lights up (uo[7], also uio[5]).
    The predicted digit is shown on the 7-segment display and on uio[3:0] in binary.
+   
 ## External hardware
  
 None required. The demo board's 7-segment display shows the result, and the picture can be sent from the RP2040.
