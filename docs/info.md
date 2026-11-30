@@ -2,16 +2,16 @@ How it works
 
 A single-layer neural network (64 inputs -> 10 outputs, no hidden layer) classifies 8x8 black-and-white images of handwritten digits.
 
-The network was trained with my from-scratch MLP written in C (sigmoid activation, MSE loss, SGD, topology 64-10) on MNIST images downsampled from 28x28 to 8x8 and binarised. After training, the 640 weights were quantised to ternary values {-1, 0, +1} and the 10 biases to small integers; they are hard-wired in the logic (no weight memory).
+The network was trained with my from-scratch MLP written in C (sigmoid activation, MSE loss, SGD, topology 64-10) on MNIST images downsampled from 28x28 to 8x8 and binarised. After training, the 640 weights were quantised to integers in [-2, 2] (3 bits) and the 10 biases to small integers; they are hard-wired in the logic (no weight memory).
 
 Accuracy on the 10,000 MNIST test images (8x8, black/white), measured with the same integer model the chip implements:
 
 Model	Accuracy
 Original network (784-128-64-10, 28x28, float)	92.5 %
 64-10, 8x8 binary pixels, float weights	86.0 %
-64-10, 8x8 binary pixels, ternary weights (on chip)	78.7 %
+64-10, 8x8 binary pixels, weights in [-2, 2] (on chip)	82.8 %
 
-The 64-bit image is shifted in serially. Inference is serial: one pixel per clock, 64 clocks per class, 640 clocks in total, with a single accumulator and a running arg-max. Each "multiplication" is an add, a subtract or nothing, because the pixel is 0/1 and the weight is -1/0/+1. The sigmoid is not needed in hardware: it is monotonic, so the arg-max of the pre-activation equals the arg-max of the output.
+The 64-bit image is shifted in serially. Inference is serial: one pixel per clock, 64 clocks per class, 640 clocks in total, with a single accumulator and a running arg-max. There are no multipliers: the pixel is 0/1, so each step either adds the weight (-2..2) to the accumulator or does nothing. The sigmoid is not needed in hardware: it is monotonic, so the arg-max of the pre-activation equals the arg-max of the output.
 
 How to test
 Reset (rst_n low, then high).
